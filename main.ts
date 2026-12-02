@@ -1,4 +1,4 @@
-// Stocks Race 24h — core buy-and-hold with a trailing exit, plus tiny dip-scalps.
+// Stocks Race 24h v2 — core buy-and-hold, tighter 1.5% trail, 5 USDC dip-scalps.
 //
 // Design (chosen from a local backtest on the published dev window, 1 Dec 04:00Z -
 // 2 Dec 04:00Z, with the kit's own fill model: 10 bps fee + 5 bps slippage +
@@ -9,20 +9,20 @@
 //     EMA-cross 8/21 -62.6 USDC, momentum top-3 -16.9, RSI -58..-124,
 //     Bollinger -23..-106, 60-bar trend -12..-31, burst-rider -11..-26.
 //     A full round trip costs ~35-42 bps, so frequent trading bleeds.
-//   - This bot therefore trades rarely and big on the core (225 USDC per symbol,
-//     900 of the 1,000 USDC, bought once the first 30 bars are seen), banks a
-//     burst with a 2% trailing exit from the position's peak close, never
-//     re-buys a trailed-out core (re-buying churned: -1.12 in the backtest),
-//     and makes its 20+ trades with tiny 10 USDC dip-scalps on the two
-//     volatile symbols only, where one round trip costs ~0.04 USDC.
-//   - Backtest (own simulator, same fill model): net PnL +5.07 USDC,
-//     60 trades, max drawdown 0.8%, fees 2.37 USDC. Without the trailing
-//     exit the same bot made +1.09 USDC; with re-buying it made -1.12 USDC.
+//   - v2 retunes that structure: the core is bought once the first 60 bars
+//     are seen, banks a burst with a 1.5% trailing exit from the position's
+//     peak close, never re-buys a trailed-out core, and makes its 20+ trades
+//     with tiny 5 USDC dip-scalps on the two volatile symbols only, entered
+//     when the 10-bar return is below -0.4% (TP +1.0%, SL -0.5%).
+//   - Backtest (own simulator, same fill model): net PnL +7.81 USDC,
+//     43 trades, max drawdown 0.78%, fees 2.00 USDC — beats v1 by +2.78
+//     USDC and dominates v1 in every split window (H1 +10.85 vs +8.44,
+//     H2 -10.92 vs -12.70), though still negative in down windows.
 //     The trailing exit is what banks the NVDA burst instead of giving it back.
 //   - Verified with the kit's own grade-local (driver process, worktree):
-//     net PnL +5.037741 USDC, 62 trades, max drawdown 0.00811, fees
-//     2.386252 USDC, 0 rejected orders, valid run, deterministic action log.
-//     Per symbol: NVDAX +2.73 (49 trades), TSLAX +2.21 (11), QQQX +0.24 (1),
+//     net PnL +7.814532 USDC, 43 trades, max drawdown 0.00780, fees
+//     1.998829 USDC, 0 rejected orders, valid run, deterministic action log.
+//     Per symbol: NVDAX +5.19 (31 trades), TSLAX +2.39 (10), QQQX +0.38 (1),
 //     SPYX -0.14 (1). Dev gate (PnL > 0), guardrails (>= 20 trades,
 //     maxDD <= 25%) all pass on the dev window.
 //
@@ -33,12 +33,12 @@
 import { runBars, type BarsState, type OrderInput } from './vendor/makefun-bars.ts';
 
 const CORE_EACH_USDC = 225_000_000n; // 225 USDC per symbol, in micro-USDC
-const CORE_ENTRY_SEQ = 30; // bars of history before the core buy
-const TRAIL = 0.98; // sell the core when the close falls 2% below its peak close
+const CORE_ENTRY_SEQ = 60; // bars of history before the core buy
+const TRAIL = 0.985; // sell the core when the close falls 1.5% below its peak close
 const FILLER_SYMBOLS = ['NVDAX', 'TSLAX'];
-const FILLER_USDC = 10_000_000n; // 10 USDC per scalp
-const FILLER_DIP = -0.003; // enter when the 15-bar return is below -0.3%
-const FILLER_TP = 1.008; // exit a scalp at +0.8% vs its entry close
+const FILLER_USDC = 5_000_000n; // 5 USDC per scalp
+const FILLER_DIP = -0.004; // enter when the 10-bar return is below -0.4%
+const FILLER_TP = 1.010; // exit a scalp at +1.0% vs its entry close
 const FILLER_SL = 0.995; // exit a scalp at -0.5% vs its entry close
 const MAX_SLIPPAGE_CORE = 10_000;
 const MAX_SLIPPAGE_FILLER = 300;
@@ -130,7 +130,7 @@ await runBars({
       }
     }
 
-    // 5. Filler dip-scalps on the two volatile symbols, 10 USDC a leg.
+    // 5. Filler dip-scalps on the two volatile symbols, 5 USDC a leg.
     for (const symbol of FILLER_SYMBOLS) {
       const c = lastClose(symbol);
       if (c === null) continue;
@@ -143,7 +143,7 @@ await runBars({
         }
         continue;
       }
-      const ago = closeAt(symbol, batch.seq - 15);
+      const ago = closeAt(symbol, batch.seq - 10);
       if (ago === null || ago === 0) continue;
       if (c / ago - 1 < FILLER_DIP && state.cash >= FILLER_USDC) {
         orders.push({ side: 'buy', symbol, notional_quote_units: FILLER_USDC, max_slippage_bps: MAX_SLIPPAGE_FILLER, client_id: id('f') });
