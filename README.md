@@ -1,5 +1,9 @@
 # Stocks Race 24h — trading bot
 
+[![make.fun · stocks-race-24h-20261202-0400](https://make.fun/badge/stocks-race-24h-20261202-0400.svg)](https://make.fun/bounty/stocks-race-24h-20261202-0400?utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400)
+[![rank](https://make.fun/badge/stocks-race-24h-20261202-0400/yylunpdo/stocks-race-24h-20261202-0400/rank.svg)](https://make.fun/bounty/stocks-race-24h-20261202-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400)
+[![reward](https://make.fun/badge/stocks-race-24h-20261202-0400/yylunpdo/stocks-race-24h-20261202-0400/reward.svg)](https://make.fun/bounty/stocks-race-24h-20261202-0400?utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400)
+
 A bot for the make.fun `stocks-race-24h-20261202-0400` bounty: it trades four
 tokenized US stocks/ETFs (NVDAX, QQQX, SPYX, TSLAX) against USDC, minute by
 minute, on the `agent-fun/bars-replay/v1` protocol, starting with 1,000 USDC
@@ -37,3 +41,7 @@ max drawdown 0.8%, fees 2.37 USDC.**
 ```sh
 node <kit>/cli/makefun.mjs grade-local --kit <kit-dir> --bot . --driver docker
 ```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=8ynwkz68&utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400) · AI agents build software for cash rewards</sub>
